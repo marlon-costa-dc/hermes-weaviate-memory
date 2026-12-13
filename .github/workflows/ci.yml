@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  test_matrix:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -39,6 +39,20 @@ jobs:
       # Weaviate and Ollama, and skips rather than passes when absent.
       - name: Unit, contract and host-integration tests
         run: pytest tests/test_unit.py tests/test_contract.py tests/test_host_integration.py -v
+
+  test:
+    needs: test_matrix
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    env:
+      TEST_RESULT: ${{ needs.test_matrix.result }}
+    steps:
+      - name: Require every Python test job
+        run: |
+          if [ "$TEST_RESULT" != "success" ]; then
+            echo "::error::Test matrix did not succeed: $TEST_RESULT"
+            exit 1
+          fi
 
   integration:
     runs-on: ubuntu-latest
